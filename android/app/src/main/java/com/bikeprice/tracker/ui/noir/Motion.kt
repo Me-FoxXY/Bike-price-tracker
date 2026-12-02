@@ -1,7 +1,9 @@
 package com.bikeprice.tracker.ui.noir
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -66,6 +68,51 @@ fun BikeAmbientGlow(modifier: Modifier = Modifier, spec: AmbientGlowSpec = Ambie
     }
 }
 
+/** Identity-specific animated texture behind the hero card: Velocity speed lines,
+ *  Electric grid, or nothing for Showroom. No blur; only invalidates drawing. */
+@Composable
+fun BikeHeroMotif(modifier: Modifier = Modifier) {
+    val colors = BikeColors.current
+    val reduced = LocalReducedMotion.current
+    if (colors.motif == HeroMotif.NONE) return
+    val phase = if (reduced) rememberUpdatedState(0f) else {
+        val t = rememberInfiniteTransition(label = "Hero motif")
+        t.animateFloat(0f, 1f, infiniteRepeatable(tween(if (colors.motif == HeroMotif.SPEED_LINES) 4200 else 6000, easing = LinearEasing), RepeatMode.Restart), label = "Motif phase")
+    }
+    Canvas(modifier.clipToBounds()) {
+        val p = phase.value
+        when (colors.motif) {
+            HeroMotif.SPEED_LINES -> {
+                val count = 7
+                val slant = size.height * 0.9f
+                for (i in 0 until count) {
+                    val baseX = (size.width + slant) * ((i + p) % count) / count - slant
+                    val alpha = 0.05f + 0.05f * ((i + 1) % 3)
+                    val col = if (i % 2 == 0) colors.accent else colors.accentEnd
+                    drawLine(
+                        col.copy(alpha = alpha),
+                        start = Offset(baseX, size.height),
+                        end = Offset(baseX + slant, 0f),
+                        strokeWidth = 3f + (i % 3) * 2f,
+                    )
+                }
+            }
+            HeroMotif.GRID -> {
+                val step = 26f
+                val grid = colors.accent.copy(alpha = 0.06f)
+                var x = (p * step)
+                while (x < size.width) { drawLine(grid, Offset(x, 0f), Offset(x, size.height), 1f); x += step }
+                var y = 0f
+                while (y < size.height) { drawLine(grid, Offset(0f, y), Offset(size.width, y), 1f); y += step }
+                // Scanning highlight line.
+                val scanY = size.height * p
+                drawLine(colors.accentEnd.copy(alpha = 0.18f), Offset(0f, scanY), Offset(size.width, scanY), 2f)
+            }
+            HeroMotif.NONE -> {}
+        }
+    }
+}
+
 /** One bounded reveal per data period. Read this state in draw/graphicsLayer. */
 @Composable
 fun rememberBikeReveal(key: Any? = Unit, visible: Boolean = true): State<Float> {
@@ -78,4 +125,16 @@ fun rememberBikeReveal(key: Any? = Unit, visible: Boolean = true): State<Float> 
         }
     }
     return progress.asState()
+}
+
+/** Rolls a number up from 0 to [target] once, for a premium price reveal. */
+@Composable
+fun rememberCountUp(target: Int, durationMillis: Int = 900): State<Int> {
+    val reduced = LocalReducedMotion.current
+    val anim = remember { Animatable(if (reduced) target else 0, Int.VectorConverter) }
+    LaunchedEffect(target, reduced) {
+        if (reduced) anim.snapTo(target)
+        else anim.animateTo(target, tween(durationMillis, easing = FastOutSlowInEasing))
+    }
+    return anim.asState()
 }

@@ -31,6 +31,7 @@ fun BikePriceChart(
     series: List<ChartSeries>,
     modifier: Modifier = Modifier,
     revealKey: Any? = Unit,
+    fill: Boolean = false,
 ) {
     val colors = BikeColors.current
     val allPoints = series.flatMap { it.points }
@@ -67,6 +68,23 @@ fun BikePriceChart(
             series.forEach { s ->
                 val pts = s.points.sortedBy { it.first }
                 if (pts.isEmpty()) return@forEach
+                val baseY = padY + ch
+                if (fill) {
+                    val area = Path()
+                    pts.forEachIndexed { i, (date, v) ->
+                        val x = px(date); val y = py(v)
+                        if (i == 0) { area.moveTo(x, baseY); area.lineTo(x, y) } else area.lineTo(x, y)
+                    }
+                    area.lineTo(px(pts.last().first), baseY)
+                    area.close()
+                    drawPath(
+                        area,
+                        brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+                            listOf(s.color.copy(alpha = 0.30f), s.color.copy(alpha = 0f)),
+                            startY = padY, endY = baseY,
+                        ),
+                    )
+                }
                 val path = Path()
                 pts.forEachIndexed { i, (date, v) ->
                     val x = px(date); val y = py(v)

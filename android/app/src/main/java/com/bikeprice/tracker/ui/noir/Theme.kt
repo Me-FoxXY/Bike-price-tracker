@@ -16,64 +16,109 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bikeprice.tracker.R
+import com.bikeprice.tracker.data.AppIdentity
 import com.bikeprice.tracker.data.ThemeSettings
 
-// A faithful port of the Noir Ledger design system, rebranded for Bike Price Tracker.
-// Dark-first, layered surfaces, a customizable accent that drives the gradient, and a
-// true-black (AMOLED) option. All visual tokens live here so screens never hard-code colour.
+// Bike Price Tracker's own design system. Three distinct visual identities —
+// Velocity (motorsport), Showroom (premium) and Electric (tech) — each a full
+// palette + gradient + hero motif. The user picks one in Settings; Velocity is
+// the default. Dark-first, with a true-black (AMOLED) option and an optional
+// custom accent that overrides the identity's accent.
+
+/** The animated texture drawn behind the hero price card, per identity. */
+enum class HeroMotif { SPEED_LINES, NONE, GRID }
 
 @Immutable
 data class BikePalette(
-    val canvas: Color = Color(0xFF131313),
-    val recess: Color = Color(0xFF0E0E0E),
-    val card: Color = Color(0xFF1C1B1B),
-    val raised: Color = Color(0xFF201F1F),
-    val floating: Color = Color(0xFF2A2A2A),
+    val canvas: Color,
+    val recess: Color,
+    val card: Color,
+    val raised: Color,
+    val floating: Color,
     val border: Color = Color(0x1AFFFFFF),
     val text: Color = Color(0xFFF5F5F5),
     val secondaryText: Color = Color(0xFFA1A1AA),
     val mutedText: Color = Color(0xFF71717A),
-    val accent: Color = Color(0xFFA078FF),
-    val accentEnd: Color = Color(0xFF4CD7F6),
-    val gradientStops: List<Color> = listOf(Color(0xFFA078FF), Color(0xFF4CD7F6)),
-    val up: Color = Color(0xFFFFB4AB),      // price rose (bad for buyers)
-    val down: Color = Color(0xFF4EDEA3),    // price dropped (good for buyers)
+    val accent: Color,
+    val accentEnd: Color,
+    val gradientStops: List<Color>,
+    val up: Color = Color(0xFFFF6B5E),     // price rose (bad for buyers)
+    val down: Color = Color(0xFF4EDEA3),   // price dropped (good for buyers)
     val warning: Color = Color(0xFFF59E0B),
     val danger: Color = Color(0xFFEF4444),
+    val motif: HeroMotif = HeroMotif.NONE,
 )
 
-/** Build the live palette from the user's theme settings. Accent drives the gradient start;
- *  AMOLED pushes the two deepest surfaces to pure black. */
+/** Static description of an identity, for the picker and the palette builder. */
+@Immutable
+data class IdentitySpec(
+    val id: AppIdentity,
+    val label: String,
+    val tagline: String,
+    val accent: Color,
+    val accentEnd: Color,
+    val canvas: Color,
+    val recess: Color,
+    val card: Color,
+    val raised: Color,
+    val floating: Color,
+    val motif: HeroMotif,
+)
+
+val IDENTITIES: List<IdentitySpec> = listOf(
+    IdentitySpec(
+        AppIdentity.VELOCITY, "Velocity", "Motorsport energy",
+        accent = Color(0xFFFF4D3D), accentEnd = Color(0xFFFFB020),
+        canvas = Color(0xFF141210), recess = Color(0xFF0D0B0A), card = Color(0xFF1E1A18),
+        raised = Color(0xFF241F1C), floating = Color(0xFF2E2825), motif = HeroMotif.SPEED_LINES,
+    ),
+    IdentitySpec(
+        AppIdentity.SHOWROOM, "Showroom", "Premium & calm",
+        accent = Color(0xFFD9B45B), accentEnd = Color(0xFFEDE7D6),
+        canvas = Color(0xFF121212), recess = Color(0xFF0C0C0C), card = Color(0xFF1C1C1C),
+        raised = Color(0xFF212121), floating = Color(0xFF2A2A2A), motif = HeroMotif.NONE,
+    ),
+    IdentitySpec(
+        AppIdentity.ELECTRIC, "Electric", "Modern & sharp",
+        accent = Color(0xFF22D3EE), accentEnd = Color(0xFFA3E635),
+        canvas = Color(0xFF0D1114), recess = Color(0xFF080B0D), card = Color(0xFF141A1D),
+        raised = Color(0xFF191F23), floating = Color(0xFF232B2F), motif = HeroMotif.GRID,
+    ),
+)
+
+fun identitySpec(id: AppIdentity): IdentitySpec = IDENTITIES.first { it.id == id }
+
+/** Build the live palette from the chosen identity, optional custom accent, and AMOLED. */
 fun bikePalette(settings: ThemeSettings): BikePalette {
-    val accent = Color(settings.seedColor)
-    val accentEnd = Color(0xFF4CD7F6)
+    val spec = identitySpec(settings.identity)
+    val accent = if (settings.customAccent) Color(settings.seedColor) else spec.accent
     val pureBlack = Color(0xFF000000)
     return BikePalette(
-        canvas = if (settings.amoled) pureBlack else Color(0xFF131313),
-        recess = if (settings.amoled) pureBlack else Color(0xFF0E0E0E),
+        canvas = if (settings.amoled) pureBlack else spec.canvas,
+        recess = if (settings.amoled) pureBlack else spec.recess,
+        card = spec.card,
+        raised = spec.raised,
+        floating = spec.floating,
         accent = accent,
-        accentEnd = accentEnd,
-        gradientStops = listOf(accent, accentEnd),
+        accentEnd = spec.accentEnd,
+        gradientStops = listOf(accent, spec.accentEnd),
+        motif = spec.motif,
     )
 }
 
-val LocalBikePalette = staticCompositionLocalOf { BikePalette() }
+val LocalBikePalette = staticCompositionLocalOf {
+    bikePalette(ThemeSettings())
+}
 val LocalReducedMotion = staticCompositionLocalOf { false }
 
 object BikeColors {
     val current: BikePalette @Composable get() = LocalBikePalette.current
 }
 
-/** Accent colours the picker offers (seed values). First is Noir's violet. */
+/** Optional custom-accent swatches (override an identity's accent). */
 val AccentSwatches: List<Int> = listOf(
-    0xFFA078FF.toInt(), // violet (Noir)
-    0xFF4CD7F6.toInt(), // cyan
-    0xFF4EDEA3.toInt(), // mint
-    0xFF2563EB.toInt(), // blue
-    0xFFF472B6.toInt(), // pink
-    0xFFEA580C.toInt(), // orange
-    0xFFF59E0B.toInt(), // amber
-    0xFFEF4444.toInt(), // red
+    0xFFFF4D3D.toInt(), 0xFFF472B6.toInt(), 0xFFA078FF.toInt(), 0xFF22D3EE.toInt(),
+    0xFF4EDEA3.toInt(), 0xFFA3E635.toInt(), 0xFFF59E0B.toInt(), 0xFFD9B45B.toInt(),
 )
 
 private val jakarta = FontFamily(Font(R.font.plus_jakarta_sans))
@@ -103,7 +148,7 @@ object BikeSpacing {
 @Composable
 fun BikeTheme(
     settings: ThemeSettings,
-    systemDark: Boolean, // Noir is dark-first; retained for the MainActivity signature
+    systemDark: Boolean, // dark-first; retained for the MainActivity signature
     content: @Composable () -> Unit,
 ) {
     val palette = bikePalette(settings)

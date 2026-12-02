@@ -17,6 +17,9 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(na
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
+/** The app's visual identity — each is a full palette + gradient + motif + motion flavour. */
+enum class AppIdentity { VELOCITY, SHOWROOM, ELECTRIC }
+
 /** User theme choices — applied app-wide and persisted. */
 data class ThemeSettings(
     val mode: ThemeMode = ThemeMode.SYSTEM,
@@ -24,9 +27,11 @@ data class ThemeSettings(
     val amoled: Boolean = false,   // true-black dark surfaces
     val seedColor: Int = DEFAULT_SEED,
     val reducedMotion: Boolean = false, // disable ambient glow / reveals / press springs
+    val identity: AppIdentity = AppIdentity.VELOCITY, // primary visual style
+    val customAccent: Boolean = false, // when true, seedColor overrides the identity's accent
 ) {
     companion object {
-        const val DEFAULT_SEED: Int = 0xFFA078FF.toInt() // Noir accent (violet)
+        const val DEFAULT_SEED: Int = 0xFFFF4D3D.toInt() // Velocity accent (red-orange)
     }
 }
 
@@ -40,6 +45,8 @@ class PrefsStore(private val context: Context) {
         val AMOLED = booleanPreferencesKey("theme_amoled")
         val SEED = intPreferencesKey("theme_seed")
         val REDUCED_MOTION = booleanPreferencesKey("theme_reduced_motion")
+        val IDENTITY = stringPreferencesKey("theme_identity")
+        val CUSTOM_ACCENT = booleanPreferencesKey("theme_custom_accent")
         fun seen(bikeId: String) = intPreferencesKey("seen_$bikeId")
     }
 
@@ -65,6 +72,8 @@ class PrefsStore(private val context: Context) {
             amoled = p[Keys.AMOLED] ?: false,
             seedColor = p[Keys.SEED] ?: ThemeSettings.DEFAULT_SEED,
             reducedMotion = p[Keys.REDUCED_MOTION] ?: false,
+            identity = p[Keys.IDENTITY]?.let { runCatching { AppIdentity.valueOf(it) }.getOrNull() } ?: AppIdentity.VELOCITY,
+            customAccent = p[Keys.CUSTOM_ACCENT] ?: false,
         )
     }
 
@@ -75,6 +84,8 @@ class PrefsStore(private val context: Context) {
             p[Keys.AMOLED] = settings.amoled
             p[Keys.SEED] = settings.seedColor
             p[Keys.REDUCED_MOTION] = settings.reducedMotion
+            p[Keys.IDENTITY] = settings.identity.name
+            p[Keys.CUSTOM_ACCENT] = settings.customAccent
         }
     }
 

@@ -45,8 +45,8 @@ import com.bikeprice.tracker.ui.screens.SettingsScreen
 private data class Tab(val route: String, val label: String, val icon: ImageVector)
 
 private val tabs = listOf(
-    Tab("browse", "BROWSE", Icons.Outlined.Search),
     Tab("favourites", "SAVED", Icons.Outlined.FavoriteBorder),
+    Tab("browse", "BROWSE", Icons.Outlined.Search),
     Tab("compare", "COMPARE", Icons.AutoMirrored.Outlined.CompareArrows),
     Tab("settings", "SETTINGS", Icons.Outlined.Tune),
 )
@@ -118,11 +118,11 @@ fun BikeApp() {
     ) { pad ->
         NavHost(
             navController = nav,
-            startDestination = "browse",
+            startDestination = "favourites",
             modifier = Modifier.padding(pad).consumeWindowInsets(pad),
         ) {
             composable("browse") { BrowseScreen(onOpenBike = { nav.navigate("detail/$it") }) }
-            composable("favourites") { FavouritesScreen(onOpenBike = { nav.navigate("detail/$it") }) }
+            composable("favourites") { FavouritesScreen(onOpenBike = { nav.navigate("detail/$it") }, onBrowse = { openTab("browse") }) }
             composable("compare") { CompareScreen(onOpenBike = { nav.navigate("detail/$it") }) }
             composable("settings") { SettingsScreen() }
             composable("detail/{bikeId}") { entry ->

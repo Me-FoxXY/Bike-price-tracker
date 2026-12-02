@@ -35,7 +35,7 @@ import com.bikeprice.tracker.ui.noir.rupeeCompact
 import com.bikeprice.tracker.ui.viewmodel.FavouritesViewModel
 
 @Composable
-fun FavouritesScreen(onOpenBike: (String) -> Unit) {
+fun FavouritesScreen(onOpenBike: (String) -> Unit, onBrowse: () -> Unit = {}) {
     val vm: FavouritesViewModel = viewModel()
     val state by vm.state.collectAsState()
     val colors = BikeColors.current
@@ -45,7 +45,7 @@ fun FavouritesScreen(onOpenBike: (String) -> Unit) {
             repeat(4) { BikeCardSkeleton() }
         }
         state.error != null -> BikeErrorState(state.error!!) { vm.refresh() }
-        state.empty -> BikeEmptyState("No saved bikes yet", "Tap the heart on any bike to save it here and track its price.")
+        state.empty -> BikeEmptyState("No saved bikes yet", "Browse the catalogue and tap the heart on any bike to save it here and track its price.", "Browse bikes", onBrowse)
         else -> LazyColumn(
             Modifier.fillMaxSize().padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),

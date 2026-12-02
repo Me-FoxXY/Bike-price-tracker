@@ -1,6 +1,8 @@
 package com.bikeprice.tracker.ui.screens
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,6 +27,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.bikeprice.tracker.data.Graph
@@ -34,6 +38,7 @@ import com.bikeprice.tracker.ui.noir.BikeColors
 import com.bikeprice.tracker.ui.noir.BikeSectionLabel
 import com.bikeprice.tracker.ui.noir.BikeSwitch
 import com.bikeprice.tracker.ui.noir.BikeType
+import com.bikeprice.tracker.ui.noir.IDENTITIES
 import kotlinx.coroutines.launch
 
 @Composable
@@ -50,18 +55,47 @@ fun SettingsScreen() {
     ) {
         Spacer(Modifier.height(4.dp))
 
-        // Accent colour
+        // Visual style (identity) picker
         BikeCard(Modifier.fillMaxWidth()) {
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Text("Accent colour", style = BikeType.title, color = colors.text)
-                BikeSectionLabel("DRIVES THE GRADIENT AND HIGHLIGHTS")
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Style", style = BikeType.title, color = colors.text)
+                BikeSectionLabel("THE WHOLE APP'S LOOK & FEEL")
+                IDENTITIES.forEach { spec ->
+                    val selected = theme.identity == spec.id && !theme.customAccent
+                    val ring by animateColorAsState(if (selected) spec.accent else colors.border, label = "Identity ring")
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(colors.recess)
+                            .border(if (selected) 2.dp else 1.dp, ring, RoundedCornerShape(16.dp))
+                            .clickable { update { it.copy(identity = spec.id, customAccent = false) } }
+                            .padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(Brush.horizontalGradient(listOf(spec.accent, spec.accentEnd))))
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(spec.label, style = BikeType.bodyLarge, color = colors.text)
+                            Text(spec.tagline, style = BikeType.body, color = colors.secondaryText)
+                        }
+                        if (selected) Box(Modifier.size(10.dp).clip(CircleShape).background(spec.accent))
+                    }
+                }
+            }
+        }
+
+        // Optional custom accent
+        BikeCard(Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Custom accent", style = BikeType.title, color = colors.text)
+                BikeSectionLabel("OVERRIDE THE STYLE'S ACCENT COLOUR")
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
                     AccentSwatches.forEach { swatch ->
-                        val selected = theme.seedColor == swatch
+                        val selected = theme.customAccent && theme.seedColor == swatch
                         Box(
-                            Modifier.size(34.dp).clip(CircleShape)
+                            Modifier.size(32.dp).clip(CircleShape)
                                 .let { if (selected) it.border(3.dp, colors.text, CircleShape) else it }
-                                .clickable { update { it.copy(seedColor = swatch) } },
+                                .clickable { update { it.copy(seedColor = swatch, customAccent = true) } },
                         ) {
                             Canvas(Modifier.fillMaxSize()) { drawCircle(Color(swatch)) }
                         }
@@ -74,16 +108,8 @@ fun SettingsScreen() {
         BikeCard(Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Text("Display", style = BikeType.title, color = colors.text)
-                SettingRow(
-                    "True-black (AMOLED)",
-                    "Pure black surfaces — saves battery on OLED screens",
-                    theme.amoled,
-                ) { on -> update { it.copy(amoled = on) } }
-                SettingRow(
-                    "Reduced motion",
-                    "Turn off ambient glow, reveals and press animations",
-                    theme.reducedMotion,
-                ) { on -> update { it.copy(reducedMotion = on) } }
+                SettingRow("True-black (AMOLED)", "Pure black surfaces — saves battery on OLED screens", theme.amoled) { on -> update { it.copy(amoled = on) } }
+                SettingRow("Reduced motion", "Turn off ambient glow, reveals and press animations", theme.reducedMotion) { on -> update { it.copy(reducedMotion = on) } }
             }
         }
 

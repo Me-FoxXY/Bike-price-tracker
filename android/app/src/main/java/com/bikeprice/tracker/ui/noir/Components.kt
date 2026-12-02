@@ -64,13 +64,14 @@ fun BikeCard(
     ambient: Boolean = false,
     ambientSpec: AmbientGlowSpec = AmbientGlowSpec.Default,
     padding: androidx.compose.ui.unit.Dp = 16.dp,
+    entranceDelayMillis: Int = 0,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val colors = BikeColors.current
     val reducedMotion = LocalReducedMotion.current
     val entrance = remember { Animatable(if (reducedMotion) 1f else 0f) }
     LaunchedEffect(reducedMotion) {
-        if (reducedMotion) entrance.snapTo(1f) else entrance.animateTo(1f, tween(550))
+        if (reducedMotion) entrance.snapTo(1f) else entrance.animateTo(1f, tween(550, delayMillis = entranceDelayMillis))
     }
     Card(
         modifier = modifier
