@@ -43,6 +43,6 @@ fun BikeSeal(modifier: Modifier = Modifier, active: Boolean = false) {
             drawArc(tint, rotation, 64f, false, Offset(inset, inset), ring, style = Stroke(2.dp.toPx()))
             drawArc(colors.accentEnd, -rotation + 180f, 48f, false, Offset(inset + 7.dp.toPx(), inset + 7.dp.toPx()), Size(ring.width - 14.dp.toPx(), ring.height - 14.dp.toPx()), style = Stroke(1.dp.toPx()))
         }
-        Image(painterResource(R.drawable.ic_launcher_foreground), "Bike Price Tracker logo", Modifier.fillMaxSize(.92f))
+        Image(painterResource(R.drawable.ic_brand_mark), "Bike Price Tracker logo", Modifier.fillMaxSize(.86f))
     }
 }
