@@ -13,5 +13,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "XpulsePriceTracker"
+rootProject.name = "BikePriceTracker"
 include(":app")

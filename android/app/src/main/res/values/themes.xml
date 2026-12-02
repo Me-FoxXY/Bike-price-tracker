@@ -2,5 +2,5 @@
 <resources>
     <!-- Compose supplies the real UI theme; this just needs to be a valid,
          action-bar-less parent so the Activity window looks right at launch. -->
-    <style name="Theme.XpulseTracker" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.BikePrice" parent="android:Theme.Material.Light.NoActionBar" />
 </resources>
