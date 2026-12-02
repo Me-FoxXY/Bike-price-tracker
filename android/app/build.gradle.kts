@@ -30,7 +30,7 @@ android {
         versionName = "1.0"
 
         // The deployed Cloudflare Worker base URL. Override per build type below.
-        buildConfigField("String", "API_BASE", "\"https://bike-price-worker.workers.dev\"")
+        buildConfigField("String", "API_BASE", "\"https://bike-price-worker.capturethemoments2023.workers.dev\"")
     }
 
     signingConfigs {

@@ -9,14 +9,14 @@ compatibility_flags = ["nodejs_compat"]
 [[d1_databases]]
 binding = "DB"
 database_name = "bike_price"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "dce11ec3-8264-4654-b675-f9d26f9427c2"
 migrations_dir = "migrations"
 
 # Scheduled scraping (M2). Daily price batch at 03:30 UTC (09:00 IST);
 # weekly catalog crawl Sundays 02:00 UTC. The handler in src/scheduled.ts
 # branches on event.cron.
 [triggers]
-crons = ["30 3 * * *", "0 2 * * 0"]
+crons = ["30 3 * * *", "0 2 * * SUN"]
 
 [vars]
 # How many tracked rows to scrape per daily cron tick (keeps us inside
