@@ -1,0 +1,24 @@
+name = "bike-price-worker"
+main = "src/index.ts"
+compatibility_date = "2024-12-18"
+compatibility_flags = ["nodejs_compat"]
+
+# D1 database binding. Create it once with:
+#   wrangler d1 create bike_price
+# then paste the returned database_id below.
+[[d1_databases]]
+binding = "DB"
+database_name = "bike_price"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+migrations_dir = "migrations"
+
+# Scheduled scraping (M2). Daily price batch at 03:30 UTC (09:00 IST);
+# weekly catalog crawl Sundays 02:00 UTC. The handler in src/scheduled.ts
+# branches on event.cron.
+[triggers]
+crons = ["30 3 * * *", "0 2 * * 0"]
+
+[vars]
+# How many tracked rows to scrape per daily cron tick (keeps us inside
+# Workers subrequest/CPU limits; the set is rotated across ticks).
+SCRAPE_BATCH_SIZE = "25"
