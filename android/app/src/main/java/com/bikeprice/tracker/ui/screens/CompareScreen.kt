@@ -1,8 +1,10 @@
 package com.bikeprice.tracker.ui.screens
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,33 +14,31 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.InputChip
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.bikeprice.tracker.ui.components.ChartSeries
-import com.bikeprice.tracker.ui.components.PriceChart
-import com.bikeprice.tracker.ui.components.rupeeCompact
+import com.bikeprice.tracker.ui.noir.BikeCard
+import com.bikeprice.tracker.ui.noir.BikeColors
+import com.bikeprice.tracker.ui.noir.BikeEmptyState
+import com.bikeprice.tracker.ui.noir.BikePill
+import com.bikeprice.tracker.ui.noir.BikePriceChart
+import com.bikeprice.tracker.ui.noir.BikeSectionLabel
+import com.bikeprice.tracker.ui.noir.BikeTextField
+import com.bikeprice.tracker.ui.noir.BikeType
+import com.bikeprice.tracker.ui.noir.ChartSeries
+import com.bikeprice.tracker.ui.noir.rupeeCompact
 import com.bikeprice.tracker.ui.viewmodel.CompareViewModel
 import com.bikeprice.tracker.ui.viewmodel.MAX_COMPARE
 
@@ -46,23 +46,15 @@ import com.bikeprice.tracker.ui.viewmodel.MAX_COMPARE
 fun CompareScreen(onOpenBike: (String) -> Unit) {
     val vm: CompareViewModel = viewModel()
     val state by vm.state.collectAsState()
-    val palette = listOf(
-        MaterialTheme.colorScheme.primary,
-        MaterialTheme.colorScheme.tertiary,
-        Color(0xFFEA580C),
-        Color(0xFF0891B2),
-    )
+    val colors = BikeColors.current
+    val palette = listOf(colors.accent, colors.accentEnd, colors.warning, colors.down)
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Compare bikes", fontWeight = FontWeight.Bold, fontSize = 20.sp)
-        Text(
-            "Add up to $MAX_COMPARE bikes to overlay their price history.",
-            fontSize = 12.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Spacer(Modifier.height(4.dp))
+        BikeSectionLabel("OVERLAY UP TO $MAX_COMPARE BIKES")
 
         // Selected chips
         if (state.items.isNotEmpty()) {
@@ -71,48 +63,35 @@ fun CompareScreen(onOpenBike: (String) -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 state.items.forEachIndexed { i, item ->
-                    InputChip(
-                        selected = true,
-                        onClick = { onOpenBike(item.bike.id) },
-                        label = { Text(item.bike.model, maxLines = 1) },
-                        leadingIcon = { Dot(palette[i % palette.size]) },
-                        trailingIcon = {
-                            Icon(
-                                Icons.Outlined.Close,
-                                contentDescription = "Remove",
-                                modifier = Modifier
-                                    .size(18.dp)
-                                    .clickable { vm.remove(item.bike.id) },
-                            )
-                        },
-                    )
+                    BikePill(item.bike.model + "  ✕", selected = true, markerColor = palette[i % palette.size]) { vm.remove(item.bike.id) }
                 }
             }
         }
 
         // Add picker
         if (state.ids.size < MAX_COMPARE) {
-            OutlinedTextField(
+            BikeTextField(
                 value = state.query,
                 onValueChange = vm::onQueryChange,
                 modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("Add a bike to compare") },
-                leadingIcon = { Icon(Icons.Outlined.Add, contentDescription = null) },
-                singleLine = true,
+                placeholder = "Add a bike to compare",
+                leadingIcon = { Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(20.dp)) },
             )
-            state.suggestions.forEach { bike ->
-                AssistChip(
-                    onClick = { vm.add(bike.id) },
-                    label = { Text(bike.displayName) },
-                    modifier = Modifier.padding(end = 6.dp),
-                )
+            if (state.suggestions.isNotEmpty()) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    state.suggestions.forEach { bike ->
+                        BikePill(bike.displayName, selected = false, modifier = Modifier.fillMaxWidth()) { vm.add(bike.id) }
+                    }
+                }
             }
         }
 
-        // Overlaid chart
         if (state.items.isNotEmpty()) {
-            Card(Modifier.fillMaxWidth(), elevation = CardDefaults.cardElevation(2.dp)) {
-                Column(Modifier.padding(16.dp)) {
+            // Overlaid chart
+            BikeCard(Modifier.fillMaxWidth()) {
+                Column(Modifier.fillMaxWidth()) {
+                    Text("Price history", style = BikeType.title, color = colors.text)
+                    Spacer(Modifier.height(16.dp))
                     val series = state.items.mapIndexed { i, item ->
                         ChartSeries(
                             label = item.bike.model,
@@ -120,38 +99,34 @@ fun CompareScreen(onOpenBike: (String) -> Unit) {
                             points = item.points.mapNotNull { p -> p.onRoad?.let { p.date to it } },
                         )
                     }
-                    PriceChart(series, Modifier.fillMaxWidth().height(220.dp))
+                    BikePriceChart(series, Modifier.fillMaxWidth().height(220.dp), revealKey = state.ids)
                 }
             }
 
-            // Comparison table
-            Card(Modifier.fillMaxWidth(), elevation = CardDefaults.cardElevation(1.dp)) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Comparison rows
+            BikeCard(Modifier.fillMaxWidth()) {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     state.items.forEachIndexed { i, item ->
                         val last = item.points.lastOrNull()
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Dot(palette[i % palette.size]); Spacer(Modifier.size(8.dp))
+                        Row(Modifier.fillMaxWidth().clickable { onOpenBike(item.bike.id) }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Dot(palette[i % palette.size])
                             Column(Modifier.weight(1f)) {
-                                Text(item.bike.displayName, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1)
-                                Text(item.bike.segment.orEmpty(), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(item.bike.displayName, style = BikeType.bodyLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                BikeSectionLabel(item.bike.segment.orEmpty())
                             }
-                            Text(rupeeCompact(last?.onRoad ?: item.bike.indicativeExShowroom), fontWeight = FontWeight.Bold)
+                            Text(rupeeCompact(last?.onRoad ?: item.bike.indicativeExShowroom), style = BikeType.amount, color = colors.text)
                         }
                     }
                 }
             }
         } else {
-            Text(
-                "No bikes selected yet.",
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 13.sp,
-                modifier = Modifier.padding(top = 24.dp),
-            )
+            BikeEmptyState("Nothing to compare yet", "Add two or more bikes above to overlay their price history.")
         }
+        Spacer(Modifier.height(16.dp))
     }
 }
 
 @Composable
 private fun Dot(color: Color) {
-    androidx.compose.foundation.Canvas(Modifier.size(12.dp)) { drawCircle(color) }
+    Canvas(Modifier.size(10.dp)) { drawCircle(color) }
 }

@@ -19,7 +19,7 @@ import androidx.compose.ui.Modifier
 import com.bikeprice.tracker.data.Graph
 import com.bikeprice.tracker.data.ThemeSettings
 import com.bikeprice.tracker.ui.BikeApp
-import com.bikeprice.tracker.ui.theme.BikeTheme
+import com.bikeprice.tracker.ui.noir.BikeTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {

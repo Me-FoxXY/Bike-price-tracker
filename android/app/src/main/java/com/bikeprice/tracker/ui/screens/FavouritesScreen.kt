@@ -1,82 +1,66 @@
 package com.bikeprice.tracker.ui.screens
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.bikeprice.tracker.ui.components.BikeListItem
-import com.bikeprice.tracker.ui.components.CenterBox
-import com.bikeprice.tracker.ui.components.ChangeChip
-import com.bikeprice.tracker.ui.components.ErrorState
-import com.bikeprice.tracker.ui.components.rupeeCompact
+import com.bikeprice.tracker.data.Bike
+import com.bikeprice.tracker.data.LatestPrice
+import com.bikeprice.tracker.ui.noir.BikeCard
+import com.bikeprice.tracker.ui.noir.BikeCardSkeleton
+import com.bikeprice.tracker.ui.noir.BikeChangeChip
+import com.bikeprice.tracker.ui.noir.BikeColors
+import com.bikeprice.tracker.ui.noir.BikeEmptyState
+import com.bikeprice.tracker.ui.noir.BikeErrorState
+import com.bikeprice.tracker.ui.noir.BikeSectionLabel
+import com.bikeprice.tracker.ui.noir.BikeThumb
+import com.bikeprice.tracker.ui.noir.BikeType
+import com.bikeprice.tracker.ui.noir.rupeeCompact
 import com.bikeprice.tracker.ui.viewmodel.FavouritesViewModel
 
 @Composable
 fun FavouritesScreen(onOpenBike: (String) -> Unit) {
     val vm: FavouritesViewModel = viewModel()
     val state by vm.state.collectAsState()
+    val colors = BikeColors.current
 
     when {
-        state.loading -> CenterBox { CircularProgressIndicator() }
-        state.error != null -> ErrorState(state.error!!) { vm.refresh() }
-        state.empty -> CenterBox {
-            Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
-                Text("No favourites yet", fontWeight = FontWeight.Bold)
-                Text(
-                    "Tap the heart on any bike to track it here.",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 13.sp,
-                )
-            }
+        state.loading -> Column(Modifier.fillMaxSize().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            repeat(4) { BikeCardSkeleton() }
         }
+        state.error != null -> BikeErrorState(state.error!!) { vm.refresh() }
+        state.empty -> BikeEmptyState("No saved bikes yet", "Tap the heart on any bike to save it here and track its price.")
         else -> LazyColumn(
-            Modifier.fillMaxSize().padding(horizontal = 16.dp),
+            Modifier.fillMaxSize().padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 12.dp),
+            contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp),
         ) {
             if (state.tracked.isNotEmpty()) {
-                item { SectionHeader("Tracked") }
+                item { SectionHeader("TRACKED") }
                 items(state.tracked, key = { it.bikeId }) { lp ->
-                    BikeListItem(
-                        title = lp.displayName,
-                        subtitle = listOf(lp.variant, lp.city).filter { it.isNotBlank() }.joinToString(" · "),
-                        price = lp.onRoad,
-                        priceLabel = "On-road",
-                        imageUrl = null,
-                        onClick = { onOpenBike(lp.bikeId) },
-                        trailing = {
-                            Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
-                                Text(rupeeCompact(lp.onRoad), fontWeight = FontWeight.Bold)
-                                ChangeChip(lp.delta)
-                            }
-                        },
-                    )
+                    TrackedRow(lp) { onOpenBike(lp.bikeId) }
                 }
             }
             if (state.untracked.isNotEmpty()) {
-                item { SectionHeader("Not tracked yet") }
+                item { SectionHeader("SAVED · NOT TRACKED") }
                 items(state.untracked, key = { it.id }) { bike ->
-                    BikeListItem(
-                        title = bike.displayName,
-                        subtitle = bike.segment.orEmpty(),
-                        price = bike.indicativeExShowroom,
-                        priceLabel = "Ex-showroom",
-                        imageUrl = bike.image,
-                        onClick = { onOpenBike(bike.id) },
-                    )
+                    SavedRow(bike) { onOpenBike(bike.id) }
                 }
             }
         }
@@ -85,11 +69,39 @@ fun FavouritesScreen(onOpenBike: (String) -> Unit) {
 
 @Composable
 private fun SectionHeader(text: String) {
-    Text(
-        text,
-        fontWeight = FontWeight.Bold,
-        fontSize = 13.sp,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(top = 4.dp, bottom = 2.dp),
-    )
+    BikeSectionLabel(text, color = BikeColors.current.accent, modifier = Modifier.padding(top = 8.dp, bottom = 2.dp))
+}
+
+@Composable
+private fun TrackedRow(lp: LatestPrice, onClick: () -> Unit) {
+    val colors = BikeColors.current
+    BikeCard(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            BikeThumb(null, size = 56)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(lp.displayName, style = BikeType.bodyLarge.copy(fontWeight = FontWeight.SemiBold), color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val sub = listOf(lp.variant, lp.city).filter { it.isNotBlank() }.joinToString(" · ")
+                if (sub.isNotBlank()) BikeSectionLabel(sub)
+            }
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(rupeeCompact(lp.onRoad), style = BikeType.amount, color = colors.text)
+                BikeChangeChip(lp.delta)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SavedRow(bike: Bike, onClick: () -> Unit) {
+    val colors = BikeColors.current
+    BikeCard(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            BikeThumb(bike.image, size = 56)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(bike.displayName, style = BikeType.bodyLarge.copy(fontWeight = FontWeight.SemiBold), color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                BikeSectionLabel(bike.segment.orEmpty())
+            }
+            Text(rupeeCompact(bike.indicativeExShowroom), style = BikeType.amount, color = colors.text)
+        }
+    }
 }

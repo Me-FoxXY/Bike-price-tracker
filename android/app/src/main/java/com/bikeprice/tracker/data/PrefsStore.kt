@@ -20,12 +20,13 @@ enum class ThemeMode { SYSTEM, LIGHT, DARK }
 /** User theme choices — applied app-wide and persisted. */
 data class ThemeSettings(
     val mode: ThemeMode = ThemeMode.SYSTEM,
-    val dynamic: Boolean = true,   // Material You (Android 12+)
+    val dynamic: Boolean = true,   // Material You (Android 12+); unused in the Noir system
     val amoled: Boolean = false,   // true-black dark surfaces
     val seedColor: Int = DEFAULT_SEED,
+    val reducedMotion: Boolean = false, // disable ambient glow / reveals / press springs
 ) {
     companion object {
-        const val DEFAULT_SEED: Int = 0xFF2563EB.toInt() // a confident blue
+        const val DEFAULT_SEED: Int = 0xFFA078FF.toInt() // Noir accent (violet)
     }
 }
 
@@ -38,6 +39,7 @@ class PrefsStore(private val context: Context) {
         val DYNAMIC = booleanPreferencesKey("theme_dynamic")
         val AMOLED = booleanPreferencesKey("theme_amoled")
         val SEED = intPreferencesKey("theme_seed")
+        val REDUCED_MOTION = booleanPreferencesKey("theme_reduced_motion")
         fun seen(bikeId: String) = intPreferencesKey("seen_$bikeId")
     }
 
@@ -62,6 +64,7 @@ class PrefsStore(private val context: Context) {
             dynamic = p[Keys.DYNAMIC] ?: true,
             amoled = p[Keys.AMOLED] ?: false,
             seedColor = p[Keys.SEED] ?: ThemeSettings.DEFAULT_SEED,
+            reducedMotion = p[Keys.REDUCED_MOTION] ?: false,
         )
     }
 
@@ -71,6 +74,7 @@ class PrefsStore(private val context: Context) {
             p[Keys.DYNAMIC] = settings.dynamic
             p[Keys.AMOLED] = settings.amoled
             p[Keys.SEED] = settings.seedColor
+            p[Keys.REDUCED_MOTION] = settings.reducedMotion
         }
     }
 
