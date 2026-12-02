@@ -11,9 +11,13 @@ export interface Env {
 export interface BikeSources {
   bikewale?: string;
   bikedekho?: string;
+  carwale?: string;
 }
 
-/** Catalog entry — one bike model. */
+/** Vehicle category. The catalog table is shared; `type` discriminates. */
+export type VehicleType = 'bike' | 'car';
+
+/** Catalog entry — one vehicle model (bike or car). */
 export interface Bike {
   id: string;
   brand: string;
@@ -25,6 +29,7 @@ export interface Bike {
   indicativeExShowroom: number | null;
   sources: BikeSources;
   updatedAt: string | null;
+  type: VehicleType;
 }
 
 /** One day's tracked price for a bike/variant/city. */
@@ -60,6 +65,7 @@ export interface CatalogQuery {
   q?: string;
   brand?: string;
   segment?: string;
+  type?: VehicleType;
   min?: number;
   max?: number;
   sort?: 'popularity' | 'priceAsc' | 'priceDesc' | 'brand';
@@ -85,8 +91,14 @@ export interface City {
 /** On-road estimation config the app fetches once and caches. */
 export interface GeoConfig {
   cities: City[];
+  // Two-wheeler assumptions.
   tax: Record<string, number>;
   defaultTax: number;
   insurancePct: number;
   fixedCharges: number;
+  // Car assumptions (higher road tax, lower insurance %, higher fixed charges).
+  carTax: Record<string, number>;
+  carDefaultTax: number;
+  carInsurancePct: number;
+  carFixedCharges: number;
 }

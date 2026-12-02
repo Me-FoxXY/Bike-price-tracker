@@ -99,7 +99,7 @@ private fun SavedRow(bike: Bike, geo: GeoConfig?, cityName: String, cityState: S
     val colors = BikeColors.current
     val ex = bike.indicativeExShowroom
     val hasCity = cityName.isNotBlank() && geo != null && ex != null
-    val price = if (hasCity) estimateOnRoad(ex!!, cityState, geo!!) else ex
+    val price = if (hasCity) estimateOnRoad(ex!!, cityState, geo!!, bike.type) else ex
     BikeCard(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             BikeThumb(bike.image, size = 56)

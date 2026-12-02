@@ -18,6 +18,7 @@ data class BrowseState(
     val query: String = "",
     val brand: String? = null,
     val segment: String? = null,
+    val type: String = "bike", // "bike" | "car"
     val sort: SortOrder = SortOrder.POPULARITY,
     val brands: List<String> = emptyList(),
     val segments: List<String> = emptyList(),
@@ -42,10 +43,7 @@ class BrowseViewModel : ViewModel() {
     private var searchJob: Job? = null
 
     init {
-        viewModelScope.launch {
-            runCatching { repo.brands() to repo.segments() }
-                .onSuccess { (b, s) -> _state.update { it.copy(brands = b, segments = s) } }
-        }
+        loadFilters("bike")
         viewModelScope.launch {
             val g = runCatching { repo.geo() }.getOrNull()
             _state.update { it.copy(geo = g) }
@@ -53,6 +51,22 @@ class BrowseViewModel : ViewModel() {
         viewModelScope.launch {
             repo.city.collect { c -> _state.update { it.copy(cityName = c.name, cityState = c.state) } }
         }
+        reload()
+    }
+
+    /** Brands + segments differ between bikes and cars, so they're loaded per type. */
+    private fun loadFilters(type: String) {
+        viewModelScope.launch {
+            runCatching { repo.brands(type) to repo.segments(type) }
+                .onSuccess { (b, s) -> _state.update { it.copy(brands = b, segments = s) } }
+        }
+    }
+
+    fun setType(t: String) {
+        if (_state.value.type == t) return
+        // Switching vehicle type: the brand/segment filters no longer apply.
+        _state.update { it.copy(type = t, brand = null, segment = null) }
+        loadFilters(t)
         reload()
     }
 
@@ -74,7 +88,7 @@ class BrowseViewModel : ViewModel() {
         _state.update { it.copy(loading = true, error = null, page = 1) }
         viewModelScope.launch {
             runCatching {
-                repo.catalog(q = s.query, brand = s.brand, segment = s.segment, sort = s.sort, page = 1)
+                repo.catalog(q = s.query, brand = s.brand, segment = s.segment, sort = s.sort, page = 1, type = s.type)
             }.onSuccess { pageData ->
                 _state.update {
                     it.copy(items = pageData.items, total = pageData.total, page = 1, loading = false)
@@ -91,7 +105,7 @@ class BrowseViewModel : ViewModel() {
         _state.update { it.copy(loadingMore = true) }
         viewModelScope.launch {
             runCatching {
-                repo.catalog(q = s.query, brand = s.brand, segment = s.segment, sort = s.sort, page = s.page + 1)
+                repo.catalog(q = s.query, brand = s.brand, segment = s.segment, sort = s.sort, page = s.page + 1, type = s.type)
             }.onSuccess { pageData ->
                 _state.update {
                     it.copy(items = it.items + pageData.items, page = it.page + 1, loadingMore = false)

@@ -55,6 +55,54 @@ export const INSURANCE_PCT = 6;
 /** Registration + handling + FASTag + misc, approx flat rupees. */
 export const FIXED_CHARGES = 7000;
 
+// --- Cars -------------------------------------------------------------------
+// Car road tax is a different (and much higher) regime than two-wheelers: it is
+// levied in price slabs and runs roughly 1.2–1.5× the two-wheeler rate in most
+// states. These are indicative mid-slab figures for a typical mass-market car.
+
+/** Car road/registration tax as a % of ex-showroom, by state. Indicative, mid-slab. */
+export const STATE_CAR_TAX: Record<string, number> = {
+  'Andhra Pradesh': 14,
+  'Arunachal Pradesh': 8,
+  Assam: 10,
+  Bihar: 12,
+  Chhattisgarh: 9,
+  Delhi: 9,
+  Goa: 11,
+  Gujarat: 6,
+  Haryana: 9,
+  'Himachal Pradesh': 8,
+  Jharkhand: 9,
+  Karnataka: 16,
+  Kerala: 13,
+  'Madhya Pradesh': 11,
+  Maharashtra: 12,
+  Manipur: 8,
+  Meghalaya: 8,
+  Mizoram: 8,
+  Nagaland: 8,
+  Odisha: 10,
+  Punjab: 10,
+  Rajasthan: 10,
+  Sikkim: 8,
+  'Tamil Nadu': 13,
+  Telangana: 14,
+  Tripura: 8,
+  'Uttar Pradesh': 9,
+  Uttarakhand: 9,
+  'West Bengal': 10,
+  Chandigarh: 8,
+  'Jammu and Kashmir': 9,
+  Puducherry: 7,
+};
+
+/** Fallback car road tax for a state we don't have a rate for. */
+export const DEFAULT_CAR_TAX = 11;
+/** First-year comprehensive car insurance, approx % of ex-showroom. */
+export const CAR_INSURANCE_PCT = 3.5;
+/** Registration + handling + FASTag + TCS/misc for a car, approx flat rupees. */
+export const CAR_FIXED_CHARGES = 18000;
+
 /** Major Indian cities with their state and coordinates (for nearest-city match). */
 export const CITIES: City[] = [
   // Maharashtra
@@ -163,11 +211,14 @@ export const CITIES: City[] = [
 ];
 
 /** Estimated on-road price for a given ex-showroom and state. Indicative. */
-export function estimateOnRoad(exShowroom: number, state: string): number {
-  const pct = STATE_ROAD_TAX[state] ?? DEFAULT_ROAD_TAX;
+export function estimateOnRoad(exShowroom: number, state: string, type: 'bike' | 'car' = 'bike'): number {
+  const isCar = type === 'car';
+  const pct = (isCar ? STATE_CAR_TAX[state] : STATE_ROAD_TAX[state]) ?? (isCar ? DEFAULT_CAR_TAX : DEFAULT_ROAD_TAX);
+  const insPct = isCar ? CAR_INSURANCE_PCT : INSURANCE_PCT;
+  const fixed = isCar ? CAR_FIXED_CHARGES : FIXED_CHARGES;
   const roadTax = Math.round((exShowroom * pct) / 100);
-  const insurance = Math.round((exShowroom * INSURANCE_PCT) / 100);
-  return exShowroom + roadTax + insurance + FIXED_CHARGES;
+  const insurance = Math.round((exShowroom * insPct) / 100);
+  return exShowroom + roadTax + insurance + fixed;
 }
 
 /** Everything the app needs to estimate on-road for any city, in one payload. */
@@ -178,5 +229,9 @@ export function geoConfig(): GeoConfig {
     defaultTax: DEFAULT_ROAD_TAX,
     insurancePct: INSURANCE_PCT,
     fixedCharges: FIXED_CHARGES,
+    carTax: STATE_CAR_TAX,
+    carDefaultTax: DEFAULT_CAR_TAX,
+    carInsurancePct: CAR_INSURANCE_PCT,
+    carFixedCharges: CAR_FIXED_CHARGES,
   };
 }

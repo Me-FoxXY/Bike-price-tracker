@@ -173,6 +173,16 @@ fun DetailScreen(bikeId: String) {
                             ))
                         }
                     }
+                } else if (bike?.isCar == true) {
+                    BikeCard(Modifier.fillMaxWidth(), padding = 20.dp, entranceDelayMillis = 90) {
+                        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text("Estimated on-road", style = BikeType.title, color = colors.text)
+                            Text(
+                                "Cars show an indicative on-road estimate — ex-showroom plus ${state.cityState.ifBlank { "state" }} road tax, insurance and registration. Live daily tracking isn't available for cars yet.",
+                                style = BikeType.body, color = colors.secondaryText,
+                            )
+                        }
+                    }
                 } else {
                     BikeCard(Modifier.fillMaxWidth(), padding = 20.dp, entranceDelayMillis = 90) {
                         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -191,7 +201,10 @@ fun DetailScreen(bikeId: String) {
                 }
 
                 Text(
-                    "Prices from BikeWale & BikeDekho. Confirm the final on-road quote with your dealer before booking.",
+                    if (bike?.isCar == true)
+                        "Indicative estimate — road tax and charges vary by variant, fuel and city. Confirm the final on-road quote with your dealer."
+                    else
+                        "Prices from BikeWale & BikeDekho. Confirm the final on-road quote with your dealer before booking.",
                     style = BikeType.micro, color = colors.mutedText,
                 )
                 Spacer(Modifier.height(16.dp))

@@ -57,7 +57,7 @@ class DetailViewModel : ViewModel() {
         val cityName = city.name.ifBlank { null }
         runCatching { repo.history(id, city = cityName) }
             .onSuccess { h ->
-                val est = repo.estimate(h.bike.indicativeExShowroom, city.state)
+                val est = repo.estimate(h.bike.indicativeExShowroom, city.state, h.bike.type)
                 _state.update {
                     it.copy(
                         bike = h.bike, points = h.points, loading = false, error = null,
@@ -68,7 +68,7 @@ class DetailViewModel : ViewModel() {
             .onFailure { e ->
                 // History can be absent for an untracked bike; still show the bike + estimate.
                 val bike = runCatching { repo.bike(id) }.getOrNull()
-                val est = repo.estimate(bike?.indicativeExShowroom, city.state)
+                val est = repo.estimate(bike?.indicativeExShowroom, city.state, bike?.type ?: "bike")
                 _state.update {
                     it.copy(
                         bike = bike, points = emptyList(), loading = false,

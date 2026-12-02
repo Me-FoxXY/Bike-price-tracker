@@ -145,6 +145,7 @@ export async function buildCatalog(env: Env): Promise<{ upserted: number; brands
         indicativeExShowroom: null, // filled once the bike is tracked & scraped
         sources: { bikewale: `${brand}-bikes/${d.slug}/price-in-${DEFAULT_CITY.toLowerCase()}/` },
         updatedAt: new Date().toISOString(),
+        type: 'bike', // the BikeWale crawl only discovers two-wheelers
       };
       try {
         await db.upsertBike(bike);

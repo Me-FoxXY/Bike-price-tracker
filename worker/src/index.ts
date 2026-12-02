@@ -27,6 +27,7 @@ app.get('/api/catalog', async (c) => {
     q: q.q || undefined,
     brand: q.brand || undefined,
     segment: q.segment || undefined,
+    type: q.type === 'car' || q.type === 'bike' ? q.type : undefined,
     min: num(q.min),
     max: num(q.max),
     sort: (q.sort as CatalogQuery['sort']) || 'popularity',
@@ -36,8 +37,10 @@ app.get('/api/catalog', async (c) => {
   return c.json(await c.get('db').catalog(query));
 });
 
-app.get('/api/brands', async (c) => c.json({ items: await c.get('db').brands() }));
-app.get('/api/segments', async (c) => c.json({ items: await c.get('db').segments() }));
+const vType = (v: string | undefined): 'bike' | 'car' | undefined =>
+  v === 'car' || v === 'bike' ? v : undefined;
+app.get('/api/brands', async (c) => c.json({ items: await c.get('db').brands(vType(c.req.query('type'))) }));
+app.get('/api/segments', async (c) => c.json({ items: await c.get('db').segments(vType(c.req.query('type'))) }));
 
 // Cities + per-state road-tax config, so the app can estimate on-road for any city.
 app.get('/api/geo', (c) => c.json(geoConfig()));

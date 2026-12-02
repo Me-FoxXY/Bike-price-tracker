@@ -72,11 +72,19 @@ fun BrowseScreen(onOpenBike: (String) -> Unit) {
     LaunchedEffect(reachedEnd) { if (reachedEnd) vm.loadMore() }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
+        // Vehicle-type toggle — lives in the browsing flow, not in Settings.
+        Row(
+            Modifier.fillMaxWidth().padding(top = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            BikePill("Bikes", selected = state.type == "bike") { vm.setType("bike") }
+            BikePill("Cars", selected = state.type == "car") { vm.setType("car") }
+        }
         BikeTextField(
             value = state.query,
             onValueChange = vm::onQueryChange,
-            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-            placeholder = "Search bikes or brands",
+            modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+            placeholder = if (state.type == "car") "Search cars or brands" else "Search bikes or brands",
             leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, modifier = Modifier.size(20.dp)) },
         )
 
@@ -112,7 +120,7 @@ fun BrowseScreen(onOpenBike: (String) -> Unit) {
 
             state.error != null -> BikeErrorState(state.error!!) { vm.reload() }
 
-            state.items.isEmpty() -> BikeEmptyState("No bikes match", "Try a different search or clear the filters.")
+            state.items.isEmpty() -> BikeEmptyState(if (state.type == "car") "No cars match" else "No bikes match", "Try a different search or clear the filters.")
 
             else -> LazyColumn(
                 state = listState,
@@ -152,14 +160,14 @@ private fun BikeRow(
     val colors = BikeColors.current
     val ex = bike.indicativeExShowroom
     val hasCity = cityName.isNotBlank() && geo != null && ex != null
-    val price = if (hasCity) estimateOnRoad(ex!!, cityState, geo!!) else ex
-    val priceLabel = if (hasCity) "EST · $cityName" else "EX-SHOWROOM"
+    val price = if (hasCity) estimateOnRoad(ex!!, cityState, geo!!, bike.type) else ex
+    val priceLabel = if (hasCity) "EST. ON-ROAD" else "EX-SHOWROOM"
     BikeCard(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             BikeThumb(bike.image, size = 56)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                androidx.compose.material3.Text(bike.displayName, style = BikeType.bodyLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                val sub = listOfNotNull(bike.segment, bike.variants.firstOrNull()).joinToString(" · ")
+                androidx.compose.material3.Text(bike.displayName, style = BikeType.bodyLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = colors.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                val sub = bike.segment.orEmpty()
                 if (sub.isNotBlank()) BikeSectionLabel(sub, color = colors.secondaryText)
             }
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {

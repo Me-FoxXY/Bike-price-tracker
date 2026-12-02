@@ -111,7 +111,7 @@ fun CompareScreen(onOpenBike: (String) -> Unit) {
                         val last = item.points.lastOrNull()
                         val ex = item.bike.indicativeExShowroom
                         val est = if (state.cityName.isNotBlank() && state.geo != null && ex != null)
-                            estimateOnRoad(ex, state.cityState, state.geo!!) else ex
+                            estimateOnRoad(ex, state.cityState, state.geo!!, item.bike.type) else ex
                         Row(Modifier.fillMaxWidth().clickable { onOpenBike(item.bike.id) }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             Dot(palette[i % palette.size])
                             Column(Modifier.weight(1f)) {

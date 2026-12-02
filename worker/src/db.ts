@@ -21,6 +21,7 @@ interface BikeRow {
   indicative_ex_showroom: number | null;
   sources: string;
   updated_at: string | null;
+  type: string | null;
 }
 
 interface HistoryRow {
@@ -55,6 +56,7 @@ function toBike(r: BikeRow): Bike {
     indicativeExShowroom: r.indicative_ex_showroom,
     sources: parseJson<BikeSources>(r.sources, {}),
     updatedAt: r.updated_at,
+    type: r.type === 'car' ? 'car' : 'bike',
   };
 }
 
@@ -88,6 +90,10 @@ export class Db {
     if (q.segment) {
       binds.push(q.segment);
       where.push(`segment = ?${binds.length}`);
+    }
+    if (q.type) {
+      binds.push(q.type);
+      where.push(`type = ?${binds.length}`);
     }
     if (q.min != null) {
       binds.push(q.min);
@@ -133,30 +139,34 @@ export class Db {
     return r ? toBike(r) : null;
   }
 
-  async brands(): Promise<string[]> {
-    const rows = await this.d1
-      .prepare('SELECT DISTINCT brand FROM bikes ORDER BY brand')
-      .all<{ brand: string }>();
+  async brands(type?: string): Promise<string[]> {
+    const sql = type
+      ? 'SELECT DISTINCT brand FROM bikes WHERE type = ? ORDER BY brand'
+      : 'SELECT DISTINCT brand FROM bikes ORDER BY brand';
+    const stmt = this.d1.prepare(sql);
+    const rows = await (type ? stmt.bind(type) : stmt).all<{ brand: string }>();
     return (rows.results ?? []).map((r) => r.brand);
   }
 
-  async segments(): Promise<string[]> {
-    const rows = await this.d1
-      .prepare("SELECT DISTINCT segment FROM bikes WHERE segment IS NOT NULL AND segment <> '' ORDER BY segment")
-      .all<{ segment: string }>();
+  async segments(type?: string): Promise<string[]> {
+    const sql = type
+      ? "SELECT DISTINCT segment FROM bikes WHERE type = ? AND segment IS NOT NULL AND segment <> '' ORDER BY segment"
+      : "SELECT DISTINCT segment FROM bikes WHERE segment IS NOT NULL AND segment <> '' ORDER BY segment";
+    const stmt = this.d1.prepare(sql);
+    const rows = await (type ? stmt.bind(type) : stmt).all<{ segment: string }>();
     return (rows.results ?? []).map((r) => r.segment);
   }
 
   async upsertBike(b: Bike): Promise<void> {
     await this.d1
       .prepare(
-        `INSERT INTO bikes (id, brand, model, segment, image, variants, popularity, indicative_ex_showroom, sources, updated_at)
-         VALUES (?,?,?,?,?,?,?,?,?,?)
+        `INSERT INTO bikes (id, brand, model, segment, image, variants, popularity, indicative_ex_showroom, sources, updated_at, type)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?)
          ON CONFLICT(id) DO UPDATE SET
            brand=excluded.brand, model=excluded.model, segment=excluded.segment,
            image=excluded.image, variants=excluded.variants, popularity=excluded.popularity,
            indicative_ex_showroom=excluded.indicative_ex_showroom, sources=excluded.sources,
-           updated_at=excluded.updated_at`,
+           updated_at=excluded.updated_at, type=excluded.type`,
       )
       .bind(
         b.id,
@@ -169,6 +179,7 @@ export class Db {
         b.indicativeExShowroom,
         JSON.stringify(b.sources ?? {}),
         b.updatedAt ?? new Date().toISOString(),
+        b.type === 'car' ? 'car' : 'bike',
       )
       .run();
   }

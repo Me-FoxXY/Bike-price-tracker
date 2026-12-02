@@ -27,8 +27,10 @@ data class Bike(
     val indicativeExShowroom: Int? = null,
     val sources: BikeSources = BikeSources(),
     val updatedAt: String? = null,
+    val type: String = "bike", // "bike" | "car"
 ) {
     val displayName: String get() = "$brand $model"
+    val isCar: Boolean get() = type == "car"
 }
 
 @Serializable
@@ -107,21 +109,31 @@ data class City(
 @Immutable
 data class GeoConfig(
     val cities: List<City> = emptyList(),
+    // Two-wheeler assumptions.
     val tax: Map<String, Double> = emptyMap(),
     val defaultTax: Double = 9.0,
     val insurancePct: Double = 6.0,
     val fixedCharges: Int = 7000,
+    // Car assumptions (higher road tax, lower insurance %, higher fixed charges).
+    val carTax: Map<String, Double> = emptyMap(),
+    val carDefaultTax: Double = 11.0,
+    val carInsurancePct: Double = 3.5,
+    val carFixedCharges: Int = 18000,
 )
 
 /**
  * Indicative on-road price for an ex-showroom in a given state. Mirrors the
  * worker's `estimateOnRoad` so client estimates match the server's assumptions.
+ * Cars use a separate, higher tax regime; `type` selects which to apply.
  */
-fun estimateOnRoad(exShowroom: Int, state: String, geo: GeoConfig): Int {
-    val pct = geo.tax[state] ?: geo.defaultTax
+fun estimateOnRoad(exShowroom: Int, state: String, geo: GeoConfig, type: String = "bike"): Int {
+    val isCar = type == "car"
+    val pct = (if (isCar) geo.carTax[state] else geo.tax[state]) ?: (if (isCar) geo.carDefaultTax else geo.defaultTax)
+    val insPct = if (isCar) geo.carInsurancePct else geo.insurancePct
+    val fixed = if (isCar) geo.carFixedCharges else geo.fixedCharges
     val roadTax = Math.round(exShowroom * pct / 100.0).toInt()
-    val insurance = Math.round(exShowroom * geo.insurancePct / 100.0).toInt()
-    return exShowroom + roadTax + insurance + geo.fixedCharges
+    val insurance = Math.round(exShowroom * insPct / 100.0).toInt()
+    return exShowroom + roadTax + insurance + fixed
 }
 
 @Serializable

@@ -16,8 +16,8 @@ class Repository(
     val prefs: PrefsStore,
     private val appContext: Context,
 ) {
-    private var brandsCache: List<String>? = null
-    private var segmentsCache: List<String>? = null
+    private val brandsCache = mutableMapOf<String, List<String>>()
+    private val segmentsCache = mutableMapOf<String, List<String>>()
     private var geoCache: GeoConfig? = null
     private val geoMutex = Mutex()
     private val json = Json { ignoreUnknownKeys = true }
@@ -39,10 +39,13 @@ class Repository(
         max: Int? = null,
         sort: SortOrder = SortOrder.POPULARITY,
         page: Int = 1,
-    ): CatalogPage = api.catalog(q, brand, segment, min, max, sort, page)
+        type: String? = null,
+    ): CatalogPage = api.catalog(q, brand, segment, min, max, sort, page, type = type)
 
-    suspend fun brands(): List<String> = brandsCache ?: api.brands().also { brandsCache = it }
-    suspend fun segments(): List<String> = segmentsCache ?: api.segments().also { segmentsCache = it }
+    suspend fun brands(type: String? = null): List<String> =
+        brandsCache[type ?: "all"] ?: api.brands(type).also { brandsCache[type ?: "all"] = it }
+    suspend fun segments(type: String? = null): List<String> =
+        segmentsCache[type ?: "all"] ?: api.segments(type).also { segmentsCache[type ?: "all"] = it }
 
     suspend fun latest(): List<LatestPrice> = api.latest()
     suspend fun bike(id: String): Bike = api.bike(id)
@@ -66,7 +69,7 @@ class Repository(
         return json.decodeFromString(raw)
     }
 
-    /** Indicative on-road for a bike in a given state, or null if ex-showroom is unknown. */
-    suspend fun estimate(exShowroom: Int?, state: String): Int? =
-        exShowroom?.let { estimateOnRoad(it, state, geo()) }
+    /** Indicative on-road for a vehicle in a given state, or null if ex-showroom is unknown. */
+    suspend fun estimate(exShowroom: Int?, state: String, type: String = "bike"): Int? =
+        exShowroom?.let { estimateOnRoad(it, state, geo(), type) }
 }

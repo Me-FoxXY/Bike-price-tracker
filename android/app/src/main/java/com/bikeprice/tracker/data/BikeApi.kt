@@ -68,12 +68,14 @@ class BikeApi(cache: Cache) {
         sort: SortOrder = SortOrder.POPULARITY,
         page: Int = 1,
         pageSize: Int = 20,
+        type: String? = null,
     ): CatalogPage = get(
         "/api/catalog",
         mapOf(
             "q" to q,
             "brand" to brand,
             "segment" to segment,
+            "type" to type,
             "min" to min?.toString(),
             "max" to max?.toString(),
             "sort" to sort.api,
@@ -82,8 +84,10 @@ class BikeApi(cache: Cache) {
         ),
     )
 
-    suspend fun brands(): List<String> = get<StringList>("/api/brands").items
-    suspend fun segments(): List<String> = get<StringList>("/api/segments").items
+    suspend fun brands(type: String? = null): List<String> =
+        get<StringList>("/api/brands", mapOf("type" to type)).items
+    suspend fun segments(type: String? = null): List<String> =
+        get<StringList>("/api/segments", mapOf("type" to type)).items
     suspend fun geo(): GeoConfig = get("/api/geo")
     suspend fun latest(): List<LatestPrice> = get<LatestResponse>("/api/latest").items
     suspend fun bike(id: String): Bike = get("/api/bikes/$id")
