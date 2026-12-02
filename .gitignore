@@ -15,3 +15,8 @@ android/.kotlin/
 
 # Built APKs (binaries, not source)
 *.apk
+
+# Release signing secrets — NEVER commit these
+android/keystore.properties
+*.jks
+*.keystore
