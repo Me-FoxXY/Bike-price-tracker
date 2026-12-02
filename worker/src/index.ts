@@ -3,6 +3,7 @@ import { cors } from 'hono/cors';
 import { Db } from './db';
 import type { CatalogQuery, Env } from './types';
 import { runScheduled, scrapeTrackedOne } from './scheduled';
+import { geoConfig } from './geo';
 
 const app = new Hono<{ Bindings: Env; Variables: { db: Db } }>();
 
@@ -37,6 +38,9 @@ app.get('/api/catalog', async (c) => {
 
 app.get('/api/brands', async (c) => c.json({ items: await c.get('db').brands() }));
 app.get('/api/segments', async (c) => c.json({ items: await c.get('db').segments() }));
+
+// Cities + per-state road-tax config, so the app can estimate on-road for any city.
+app.get('/api/geo', (c) => c.json(geoConfig()));
 
 app.get('/api/latest', async (c) => c.json({ items: await c.get('db').latest() }));
 

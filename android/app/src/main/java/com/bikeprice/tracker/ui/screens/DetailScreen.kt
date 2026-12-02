@@ -75,8 +75,9 @@ fun DetailScreen(bikeId: String) {
             else -> {
                 val bike = state.bike
                 val current = state.current
-                val price = if (state.isTracked && current != null) (current.onRoad ?: 0) else (bike?.indicativeExShowroom ?: 0)
+                val price = if (state.showsRealPrice) (current?.onRoad ?: 0) else (state.estimatedOnRoad ?: bike?.indicativeExShowroom ?: 0)
                 val shownPrice by rememberCountUp(price)
+                val citySuffix = state.cityName.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""
                 val enter by rememberBikeReveal(key = bikeId)
 
                 // Hero — parallax + fade on scroll, identity motif + ambient glow behind.
@@ -100,19 +101,27 @@ fun DetailScreen(bikeId: String) {
                             BikeSeal(Modifier.size(56.dp))
                         }
                         Spacer(Modifier.height(18.dp))
-                        if (state.isTracked && current != null) {
-                            BikeSectionLabel("ON-ROAD PRICE" + (current.city.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""))
+                        if (state.showsRealPrice) {
+                            BikeSectionLabel("ON-ROAD$citySuffix")
+                        } else if (state.estimatedOnRoad != null) {
+                            BikeSectionLabel("ESTIMATED ON-ROAD$citySuffix")
                         } else {
                             BikeSectionLabel("INDICATIVE EX-SHOWROOM")
                         }
                         Spacer(Modifier.height(6.dp))
                         Text(rupee(shownPrice), style = BikeType.balance, color = colors.text)
-                        if (state.isTracked && current != null) {
+                        if (state.showsRealPrice) {
                             Spacer(Modifier.height(8.dp))
                             val prev = state.points.getOrNull(state.points.size - 2)?.onRoad
-                            BikeChangeChip(current.onRoad?.let { on -> prev?.let { on - it } })
+                            BikeChangeChip(current?.onRoad?.let { on -> prev?.let { on - it } })
                             Spacer(Modifier.height(8.dp))
-                            Text("Ex-showroom ${rupee(current.exShowroom)}", style = BikeType.body, color = colors.secondaryText)
+                            Text("Ex-showroom ${rupee(current?.exShowroom)}", style = BikeType.body, color = colors.secondaryText)
+                        } else if (state.estimatedOnRoad != null) {
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                "Estimated · ex-showroom ${rupee(bike?.indicativeExShowroom)} + ${state.cityState} road tax & insurance",
+                                style = BikeType.micro, color = colors.mutedText,
+                            )
                         }
                         // Variant chips
                         val variants = bike?.variants ?: emptyList()

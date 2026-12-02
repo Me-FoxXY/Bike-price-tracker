@@ -35,8 +35,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.bikeprice.tracker.data.Bike
+import com.bikeprice.tracker.data.GeoConfig
 import com.bikeprice.tracker.data.Graph
 import com.bikeprice.tracker.data.SortOrder
+import com.bikeprice.tracker.data.estimateOnRoad
 import com.bikeprice.tracker.ui.noir.BikeCard
 import com.bikeprice.tracker.ui.noir.BikeCardSkeleton
 import com.bikeprice.tracker.ui.noir.BikeColors
@@ -122,6 +124,9 @@ fun BrowseScreen(onOpenBike: (String) -> Unit) {
                     BikeRow(
                         bike = bike,
                         favourite = bike.id in favourites,
+                        geo = state.geo,
+                        cityName = state.cityName,
+                        cityState = state.cityState,
                         onClick = { onOpenBike(bike.id) },
                         onToggleFavourite = { scope.launch { Graph.repository.toggleFavourite(bike.id) } },
                     )
@@ -135,8 +140,20 @@ fun BrowseScreen(onOpenBike: (String) -> Unit) {
 }
 
 @Composable
-private fun BikeRow(bike: Bike, favourite: Boolean, onClick: () -> Unit, onToggleFavourite: () -> Unit) {
+private fun BikeRow(
+    bike: Bike,
+    favourite: Boolean,
+    geo: GeoConfig?,
+    cityName: String,
+    cityState: String,
+    onClick: () -> Unit,
+    onToggleFavourite: () -> Unit,
+) {
     val colors = BikeColors.current
+    val ex = bike.indicativeExShowroom
+    val hasCity = cityName.isNotBlank() && geo != null && ex != null
+    val price = if (hasCity) estimateOnRoad(ex!!, cityState, geo!!) else ex
+    val priceLabel = if (hasCity) "EST · $cityName" else "EX-SHOWROOM"
     BikeCard(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             BikeThumb(bike.image, size = 56)
@@ -145,12 +162,14 @@ private fun BikeRow(bike: Bike, favourite: Boolean, onClick: () -> Unit, onToggl
                 val sub = listOfNotNull(bike.segment, bike.variants.firstOrNull()).joinToString(" · ")
                 if (sub.isNotBlank()) BikeSectionLabel(sub, color = colors.secondaryText)
             }
-            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Box(Modifier.size(28.dp).clickable(onClick = onToggleFavourite), contentAlignment = Alignment.Center) {
                     if (favourite) Icon(Icons.Filled.Favorite, contentDescription = "Unsave", tint = colors.accent, modifier = Modifier.size(20.dp))
                     else Icon(Icons.Outlined.FavoriteBorder, contentDescription = "Save", tint = colors.secondaryText, modifier = Modifier.size(20.dp))
                 }
-                androidx.compose.material3.Text(rupeeCompact(bike.indicativeExShowroom), style = BikeType.amount, color = colors.text)
+                Spacer(Modifier.height(3.dp))
+                androidx.compose.material3.Text(rupeeCompact(price), style = BikeType.amount, color = colors.text)
+                BikeSectionLabel(priceLabel, color = colors.mutedText)
             }
         }
     }

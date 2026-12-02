@@ -3,6 +3,7 @@ package com.bikeprice.tracker.ui.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.bikeprice.tracker.data.Bike
+import com.bikeprice.tracker.data.GeoConfig
 import com.bikeprice.tracker.data.Graph
 import com.bikeprice.tracker.data.SortOrder
 import kotlinx.coroutines.Job
@@ -26,6 +27,9 @@ data class BrowseState(
     val loading: Boolean = true,
     val loadingMore: Boolean = false,
     val error: String? = null,
+    val cityName: String = "",
+    val cityState: String = "",
+    val geo: GeoConfig? = null,
 ) {
     val endReached: Boolean get() = items.size >= total
 }
@@ -41,6 +45,13 @@ class BrowseViewModel : ViewModel() {
         viewModelScope.launch {
             runCatching { repo.brands() to repo.segments() }
                 .onSuccess { (b, s) -> _state.update { it.copy(brands = b, segments = s) } }
+        }
+        viewModelScope.launch {
+            val g = runCatching { repo.geo() }.getOrNull()
+            _state.update { it.copy(geo = g) }
+        }
+        viewModelScope.launch {
+            repo.city.collect { c -> _state.update { it.copy(cityName = c.name, cityState = c.state) } }
         }
         reload()
     }

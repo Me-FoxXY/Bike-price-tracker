@@ -21,7 +21,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.bikeprice.tracker.data.Bike
+import com.bikeprice.tracker.data.GeoConfig
 import com.bikeprice.tracker.data.LatestPrice
+import com.bikeprice.tracker.data.estimateOnRoad
 import com.bikeprice.tracker.ui.noir.BikeCard
 import com.bikeprice.tracker.ui.noir.BikeCardSkeleton
 import com.bikeprice.tracker.ui.noir.BikeChangeChip
@@ -58,9 +60,10 @@ fun FavouritesScreen(onOpenBike: (String) -> Unit, onBrowse: () -> Unit = {}) {
                 }
             }
             if (state.untracked.isNotEmpty()) {
-                item { SectionHeader("SAVED · NOT TRACKED") }
+                val header = if (state.cityName.isNotBlank()) "ESTIMATED · ${state.cityName}" else "SAVED · NOT TRACKED"
+                item { SectionHeader(header) }
                 items(state.untracked, key = { it.id }) { bike ->
-                    SavedRow(bike) { onOpenBike(bike.id) }
+                    SavedRow(bike, state.geo, state.cityName, state.cityState) { onOpenBike(bike.id) }
                 }
             }
         }
@@ -92,8 +95,11 @@ private fun TrackedRow(lp: LatestPrice, onClick: () -> Unit) {
 }
 
 @Composable
-private fun SavedRow(bike: Bike, onClick: () -> Unit) {
+private fun SavedRow(bike: Bike, geo: GeoConfig?, cityName: String, cityState: String, onClick: () -> Unit) {
     val colors = BikeColors.current
+    val ex = bike.indicativeExShowroom
+    val hasCity = cityName.isNotBlank() && geo != null && ex != null
+    val price = if (hasCity) estimateOnRoad(ex!!, cityState, geo!!) else ex
     BikeCard(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             BikeThumb(bike.image, size = 56)
@@ -101,7 +107,10 @@ private fun SavedRow(bike: Bike, onClick: () -> Unit) {
                 Text(bike.displayName, style = BikeType.bodyLarge.copy(fontWeight = FontWeight.SemiBold), color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 BikeSectionLabel(bike.segment.orEmpty())
             }
-            Text(rupeeCompact(bike.indicativeExShowroom), style = BikeType.amount, color = colors.text)
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(rupeeCompact(price), style = BikeType.amount, color = colors.text)
+                BikeSectionLabel(if (hasCity) "EST. ON-ROAD" else "EX-SHOWROOM", color = colors.mutedText)
+            }
         }
     }
 }

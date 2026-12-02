@@ -94,6 +94,37 @@ data class StringList(
 )
 
 @Serializable
+@Immutable
+data class City(
+    val name: String,
+    val state: String,
+    val lat: Double,
+    val lng: Double,
+)
+
+/** On-road estimation config from `/api/geo` (or the bundled fallback). */
+@Serializable
+@Immutable
+data class GeoConfig(
+    val cities: List<City> = emptyList(),
+    val tax: Map<String, Double> = emptyMap(),
+    val defaultTax: Double = 9.0,
+    val insurancePct: Double = 6.0,
+    val fixedCharges: Int = 7000,
+)
+
+/**
+ * Indicative on-road price for an ex-showroom in a given state. Mirrors the
+ * worker's `estimateOnRoad` so client estimates match the server's assumptions.
+ */
+fun estimateOnRoad(exShowroom: Int, state: String, geo: GeoConfig): Int {
+    val pct = geo.tax[state] ?: geo.defaultTax
+    val roadTax = Math.round(exShowroom * pct / 100.0).toInt()
+    val insurance = Math.round(exShowroom * geo.insurancePct / 100.0).toInt()
+    return exShowroom + roadTax + insurance + geo.fixedCharges
+}
+
+@Serializable
 data class TrackResponse(
     val tracked: Boolean = false,
     val bikeId: String = "",

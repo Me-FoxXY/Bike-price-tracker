@@ -84,6 +84,7 @@ class BikeApi(cache: Cache) {
 
     suspend fun brands(): List<String> = get<StringList>("/api/brands").items
     suspend fun segments(): List<String> = get<StringList>("/api/segments").items
+    suspend fun geo(): GeoConfig = get("/api/geo")
     suspend fun latest(): List<LatestPrice> = get<LatestResponse>("/api/latest").items
     suspend fun bike(id: String): Bike = get("/api/bikes/$id")
 

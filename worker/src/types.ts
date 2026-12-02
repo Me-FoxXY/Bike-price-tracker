@@ -73,3 +73,20 @@ export interface Paginated<T> {
   pageSize: number;
   total: number;
 }
+
+/** A selectable city with the state (for road tax) and coordinates (nearest match). */
+export interface City {
+  name: string;
+  state: string;
+  lat: number;
+  lng: number;
+}
+
+/** On-road estimation config the app fetches once and caches. */
+export interface GeoConfig {
+  cities: City[];
+  tax: Record<string, number>;
+  defaultTax: number;
+  insurancePct: number;
+  fixedCharges: number;
+}

@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.bikeprice.tracker.data.estimateOnRoad
 import com.bikeprice.tracker.ui.noir.BikeCard
 import com.bikeprice.tracker.ui.noir.BikeColors
 import com.bikeprice.tracker.ui.noir.BikeEmptyState
@@ -108,13 +109,16 @@ fun CompareScreen(onOpenBike: (String) -> Unit) {
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     state.items.forEachIndexed { i, item ->
                         val last = item.points.lastOrNull()
+                        val ex = item.bike.indicativeExShowroom
+                        val est = if (state.cityName.isNotBlank() && state.geo != null && ex != null)
+                            estimateOnRoad(ex, state.cityState, state.geo!!) else ex
                         Row(Modifier.fillMaxWidth().clickable { onOpenBike(item.bike.id) }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             Dot(palette[i % palette.size])
                             Column(Modifier.weight(1f)) {
                                 Text(item.bike.displayName, style = BikeType.bodyLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 BikeSectionLabel(item.bike.segment.orEmpty())
                             }
-                            Text(rupeeCompact(last?.onRoad ?: item.bike.indicativeExShowroom), style = BikeType.amount, color = colors.text)
+                            Text(rupeeCompact(last?.onRoad ?: est), style = BikeType.amount, color = colors.text)
                         }
                     }
                 }

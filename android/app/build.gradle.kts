@@ -101,6 +101,9 @@ dependencies {
     // Images
     implementation("io.coil-kt:coil-compose:2.7.0")
 
+    // Location (one coarse fix to default the user's city; matched on-device)
+    implementation("com.google.android.gms:play-services-location:21.3.0")
+
     // Background work + faster cold start (baseline profile installer)
     implementation("androidx.work:work-runtime-ktx:2.9.1")
     implementation("androidx.profileinstaller:profileinstaller:1.3.1")

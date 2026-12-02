@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.bikeprice.tracker.data.Bike
 import com.bikeprice.tracker.data.CompareItem
+import com.bikeprice.tracker.data.GeoConfig
 import com.bikeprice.tracker.data.Graph
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -22,6 +23,9 @@ data class CompareState(
     val error: String? = null,
     val query: String = "",
     val suggestions: List<Bike> = emptyList(),
+    val cityName: String = "",
+    val cityState: String = "",
+    val geo: GeoConfig? = null,
 )
 
 class CompareViewModel : ViewModel() {
@@ -30,6 +34,19 @@ class CompareViewModel : ViewModel() {
     val state: StateFlow<CompareState> = _state.asStateFlow()
 
     private var searchJob: Job? = null
+
+    init {
+        viewModelScope.launch {
+            val g = runCatching { repo.geo() }.getOrNull()
+            _state.update { it.copy(geo = g) }
+        }
+        viewModelScope.launch {
+            repo.city.collect { c ->
+                _state.update { it.copy(cityName = c.name, cityState = c.state) }
+                reload()
+            }
+        }
+    }
 
     fun onQueryChange(q: String) {
         _state.update { it.copy(query = q) }
@@ -64,8 +81,9 @@ class CompareViewModel : ViewModel() {
             return
         }
         _state.update { it.copy(loading = true, error = null) }
+        val city = _state.value.cityName.ifBlank { null }
         viewModelScope.launch {
-            runCatching { repo.compare(ids) }
+            runCatching { repo.compare(ids, city) }
                 .onSuccess { r -> _state.update { it.copy(items = r.items, loading = false) } }
                 .onFailure { e -> _state.update { it.copy(loading = false, error = e.message) } }
         }

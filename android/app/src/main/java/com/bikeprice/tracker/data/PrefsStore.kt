@@ -20,6 +20,15 @@ enum class ThemeMode { SYSTEM, LIGHT, DARK }
 /** The app's visual identity — each is a full palette + gradient + motif + motion flavour. */
 enum class AppIdentity { VELOCITY, SHOWROOM, ELECTRIC }
 
+/** The city prices are shown for. `chosen` is false until the user/location sets it. */
+data class SelectedCity(
+    val name: String = "",
+    val state: String = "",
+    val chosen: Boolean = false,
+) {
+    val isSet: Boolean get() = name.isNotBlank()
+}
+
 /** User theme choices — applied app-wide and persisted. */
 data class ThemeSettings(
     val mode: ThemeMode = ThemeMode.SYSTEM,
@@ -47,6 +56,9 @@ class PrefsStore(private val context: Context) {
         val REDUCED_MOTION = booleanPreferencesKey("theme_reduced_motion")
         val IDENTITY = stringPreferencesKey("theme_identity")
         val CUSTOM_ACCENT = booleanPreferencesKey("theme_custom_accent")
+        val CITY_NAME = stringPreferencesKey("city_name")
+        val CITY_STATE = stringPreferencesKey("city_state")
+        val CITY_CHOSEN = booleanPreferencesKey("city_chosen")
         fun seen(bikeId: String) = intPreferencesKey("seen_$bikeId")
     }
 
@@ -86,6 +98,26 @@ class PrefsStore(private val context: Context) {
             p[Keys.REDUCED_MOTION] = settings.reducedMotion
             p[Keys.IDENTITY] = settings.identity.name
             p[Keys.CUSTOM_ACCENT] = settings.customAccent
+        }
+    }
+
+    // --- Selected city ------------------------------------------------------
+
+    val city: Flow<SelectedCity> = context.dataStore.data.map { p ->
+        SelectedCity(
+            name = p[Keys.CITY_NAME] ?: "",
+            state = p[Keys.CITY_STATE] ?: "",
+            chosen = p[Keys.CITY_CHOSEN] ?: false,
+        )
+    }
+
+    suspend fun citySnapshot(): SelectedCity = city.first()
+
+    suspend fun setCity(name: String, state: String) {
+        context.dataStore.edit { p ->
+            p[Keys.CITY_NAME] = name
+            p[Keys.CITY_STATE] = state
+            p[Keys.CITY_CHOSEN] = true
         }
     }
 
