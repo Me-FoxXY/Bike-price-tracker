@@ -32,16 +32,10 @@ data class CityPickerState(
             return matched.groupBy { it.state }
                 .toSortedMap()
                 .map { (state, list) ->
-                    val whole = City(name = allOfLabel(state), state = state, lat = 0.0, lng = 0.0)
+                    val whole = City(name = CityViewModel.allOfLabel(state), state = state, lat = 0.0, lng = 0.0)
                     state to (listOf(whole) + list.sortedBy { it.name })
                 }
         }
-
-    companion object {
-        /** Display name for a whole-state ("any district") selection. */
-        fun allOfLabel(state: String) = "All of $state"
-        fun isWholeState(name: String) = name.startsWith("All of ")
-    }
 }
 
 class CityViewModel : ViewModel() {
@@ -84,5 +78,11 @@ class CityViewModel : ViewModel() {
                 }
             }
         }
+    }
+
+    companion object {
+        /** Display name for a whole-state ("any district") selection. */
+        fun allOfLabel(state: String) = "All of $state"
+        fun isWholeState(name: String) = name.startsWith("All of ")
     }
 }
