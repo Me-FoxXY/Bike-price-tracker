@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
@@ -96,7 +97,7 @@ fun CityPickerScreen(onDone: () -> Unit) {
             if (state.grouped.isEmpty() && !state.loading) {
                 item {
                     Text(
-                        "No cities match “${state.query}”.",
+                        "No city matches “${state.query}”.\n\nTip: search your state (e.g. Kerala) and tap “All of <state>” — prices are the same across a state.",
                         style = BikeType.body, color = colors.secondaryText,
                         modifier = Modifier.padding(top = 20.dp),
                     )
@@ -109,6 +110,7 @@ fun CityPickerScreen(onDone: () -> Unit) {
 @Composable
 private fun CityRow(city: City, selected: Boolean, onClick: () -> Unit) {
     val colors = BikeColors.current
+    val wholeState = CityViewModel.isWholeState(city.name)
     Row(
         Modifier.fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
@@ -119,17 +121,21 @@ private fun CityRow(city: City, selected: Boolean, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Icon(
-            Icons.Outlined.Place,
+            if (wholeState) Icons.Outlined.Map else Icons.Outlined.Place,
             contentDescription = null,
             tint = if (selected) colors.accent else colors.secondaryText,
             modifier = Modifier.size(18.dp),
         )
-        Text(
-            city.name,
-            style = BikeType.bodyLarge.copy(fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal),
-            color = colors.text,
-            modifier = Modifier.weight(1f),
-        )
+        Column(Modifier.weight(1f)) {
+            Text(
+                city.name,
+                style = BikeType.bodyLarge.copy(fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal),
+                color = colors.text,
+            )
+            if (wholeState) {
+                Text("Estimate for any district", style = BikeType.micro, color = colors.secondaryText)
+            }
+        }
         if (selected) Icon(Icons.Outlined.Check, contentDescription = "Selected", tint = colors.accent, modifier = Modifier.size(20.dp))
     }
 }

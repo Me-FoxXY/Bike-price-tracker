@@ -21,7 +21,9 @@ data class CityPickerState(
     val locating: Boolean = false,
     val message: String? = null,
 ) {
-    /** Cities matching the query, grouped by state (state -> cities), both sorted. */
+    /** Cities matching the query, grouped by state (state -> cities), both sorted.
+     *  Each state is led by an "All of <state>" row so a town that isn't listed can
+     *  still be priced by its state (the on-road estimate depends only on the state). */
     val grouped: List<Pair<String, List<City>>>
         get() {
             val q = query.trim().lowercase()
@@ -29,8 +31,17 @@ data class CityPickerState(
             else cities.filter { it.name.lowercase().contains(q) || it.state.lowercase().contains(q) }
             return matched.groupBy { it.state }
                 .toSortedMap()
-                .map { (state, list) -> state to list.sortedBy { it.name } }
+                .map { (state, list) ->
+                    val whole = City(name = allOfLabel(state), state = state, lat = 0.0, lng = 0.0)
+                    state to (listOf(whole) + list.sortedBy { it.name })
+                }
         }
+
+    companion object {
+        /** Display name for a whole-state ("any district") selection. */
+        fun allOfLabel(state: String) = "All of $state"
+        fun isWholeState(name: String) = name.startsWith("All of ")
+    }
 }
 
 class CityViewModel : ViewModel() {
