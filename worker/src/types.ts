@@ -12,6 +12,7 @@ export interface BikeSources {
   bikewale?: string;
   bikedekho?: string;
   carwale?: string;
+  cardekho?: string;
 }
 
 /** Vehicle category. The catalog table is shared; `type` discriminates. */

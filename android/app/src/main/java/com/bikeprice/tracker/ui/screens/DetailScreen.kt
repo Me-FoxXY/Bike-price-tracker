@@ -178,9 +178,14 @@ fun DetailScreen(bikeId: String) {
                         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Text("Estimated on-road", style = BikeType.title, color = colors.text)
                             Text(
-                                "Cars show an indicative on-road estimate — ex-showroom plus ${state.cityState.ifBlank { "state" }} road tax, insurance and registration. Live daily tracking isn't available for cars yet.",
+                                "This is an indicative estimate — ex-showroom plus ${state.cityState.ifBlank { "your state" }} road tax, insurance and registration. Track it to pull real on-road prices from CarWale & CarDekho for your city, refreshed daily.",
                                 style = BikeType.body, color = colors.secondaryText,
                             )
+                            BikeGradientButton(
+                                if (state.tracking) "Starting…" else "Track this car",
+                                Modifier.fillMaxWidth(),
+                                enabled = !state.tracking,
+                            ) { vm.requestTracking() }
                         }
                     }
                 } else {
@@ -202,7 +207,7 @@ fun DetailScreen(bikeId: String) {
 
                 Text(
                     if (bike?.isCar == true)
-                        "Indicative estimate — road tax and charges vary by variant, fuel and city. Confirm the final on-road quote with your dealer."
+                        "Tracked cars pull real on-road prices from CarWale & CarDekho; otherwise this is an indicative estimate that varies by variant, fuel and city. Confirm the final quote with your dealer."
                     else
                         "Prices from BikeWale & BikeDekho. Confirm the final on-road quote with your dealer before booking.",
                     style = BikeType.micro, color = colors.mutedText,
