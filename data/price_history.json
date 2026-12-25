@@ -655,5 +655,20 @@
         "ex_showroom": 149957
       }
     }
+  },
+  {
+    "date": "2026-12-25",
+    "checked_at": "2026-12-25T16:28:14+05:30",
+    "bike": "Hero Xpulse 200 4V",
+    "variant": "STD",
+    "city": "Thiruvananthapuram",
+    "on_road": 186189,
+    "ex_showroom": 149957,
+    "sources": {
+      "bikewale": {
+        "on_road": 186189,
+        "ex_showroom": 149957
+      }
+    }
   }
 ]
